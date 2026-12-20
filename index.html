@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>测试任务记录</title>
+<style>
+  :root{
+    --primary:#3b6efd;
+    --line:#e9edf5;
+    --text:#1b2130;
+    --muted:#8a93a6;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",Arial,sans-serif;
+    background:#eef1f7;
+    color:var(--text);
+  }
+  .app{ max-width:480px; margin:0 auto; min-height:100vh; background:#f5f7fc; position:relative; }
+  .view{ display:none; min-height:100vh; padding-bottom:110px; }
+  .view.active{ display:block; }
+
+  .home-head{ padding:22px 18px 70px; background:linear-gradient(150deg,#5286ff,#2b57d6); color:#fff; border-radius:0 0 28px 28px; }
+  .head-row{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .greet{ margin:0 0 6px; font-size:13px; opacity:.9; }
+  .home-head h1{ margin:0; font-size:21px; }
+  .avatar{ width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; font-weight:600; }
+  .date-line{ margin-top:14px; font-size:12px; opacity:.85; }
+
+  .stat-card{ margin:-46px 16px 0; background:#fff; border-radius:18px; box-shadow:0 10px 28px rgba(59,110,253,.13); display:flex; padding:16px 4px; position:relative; z-index:2; }
+  .stat{ flex:1; text-align:center; }
+  .stat + .stat{ border-left:1px solid var(--line); }
+  .stat b{ display:block; font-size:22px; }
+  .stat span{ font-size:12px; color:var(--muted); }
+
+  .section{ padding:20px 16px 0; }
+  .section-head{ display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .section-head h2{ margin:0; font-size:15px; }
+  .count{ font-size:11px; color:var(--primary); background:rgba(59,110,253,.1); padding:2px 8px; border-radius:10px; }
+
+  .case-item{ width:100%; display:flex; align-items:center; gap:10px; background:#fff; border:none; text-align:left; border-radius:14px; padding:14px; margin-bottom:10px; box-shadow:0 2px 10px rgba(27,33,48,.05); font-family:inherit; cursor:pointer; }
+  .case-main{ flex:1; min-width:0; }
+  .case-top{ display:flex; gap:8px; align-items:center; }
+  .case-id{ font-size:11.5px; font-weight:600; color:var(--primary); }
+  .tag{ font-size:10.5px; padding:2px 7px; border-radius:6px; font-weight:600; }
+  .tag-high{ background:#fee4e2; color:#d92d20; }
+  .tag-mid{ background:#fef0c7; color:#b54708; }
+  .tag-low{ background:#eef2f9; color:#667085; }
+  .case-title{ font-size:14.5px; font-weight:600; margin:7px 0; }
+  .case-meta{ display:flex; gap:14px; font-size:12px; color:var(--muted); }
+  .arrow{ color:#c3ccdd; font-size:22px; }
+  .empty{ padding:40px 0; text-align:center; color:var(--muted); font-size:14px; }
+
+  .report-entry{ width:100%; display:flex; align-items:center; gap:12px; padding:15px; border-radius:16px; background:#fff7f6; border:1.5px solid #ffe3df; font-family:inherit; text-align:left; cursor:pointer; }
+  .report-icon{ width:42px; height:42px; border-radius:13px; background:#fee4e2; color:#f04438; display:flex; align-items:center; justify-content:center; font-size:21px; font-weight:700; }
+  .report-text{ flex:1; }
+  .report-text b{ display:block; font-size:14.5px; }
+  .report-text small{ font-size:11.5px; color:var(--muted); }
+
+  .nav{ display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:#fff; position:sticky; top:0; border-bottom:1px solid var(--line); }
+  .nav h1{ margin:0; font-size:16px; }
+  .back{ width:34px; height:34px; border-radius:10px; border:none; background:#f2f5fb; font-size:20px; cursor:pointer; }
+  .nav-placeholder{ width:34px; }
+  .content{ padding:16px; }
+  .card{ background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 10px rgba(27,33,48,.05); }
+  .d-title{ font-size:17px; margin:10px 0 0; }
+  .info-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; padding-top:15px; border-top:1px dashed var(--line); }
+  .info span{ display:block; font-size:11.5px; color:var(--muted); margin-bottom:4px; }
+
+  .block-head{ display:flex; justify-content:space-between; align-items:center; margin:22px 2px 10px; }
+  .block-head h3{ margin:0; font-size:14px; }
+  .progress{ font-size:11.5px; color:var(--muted); }
+  .progress b{ color:var(--primary); }
+
+  .steps{ padding:2px 16px; }
+  .step{ display:flex; gap:11px; align-items:flex-start; padding:13px 0; cursor:pointer; }
+  .step + .step{ border-top:1px solid var(--line); }
+  .step input{ display:none; }
+  .checkbox{ width:20px; height:20px; flex:none; border:2px solid #cbd4e6; border-radius:6px; display:flex; align-items:center; justify-content:center; }
+  .step input:checked + .checkbox{ background:var(--primary); border-color:var(--primary); }
+  .step input:checked + .checkbox::after{ content:''; width:4px; height:8px; border:2px solid #fff; border-top:0; border-left:0; transform:rotate(45deg); }
+  .step-text{ font-size:13.5px; line-height:1.55; }
+  .step input:checked ~ .step-text{ color:#a5adbd; text-decoration:line-through; }
+
+  .result-group, .sev-group{ display:flex; gap:10px; }
+  .result-btn, .sev-btn{ flex:1; padding:13px 0; border-radius:12px; border:1.5px solid var(--line); background:#fff; font-size:14px; color:#5b6478; font-family:inherit; cursor:pointer; }
+  .result-btn.active[data-result="pass"]{ border-color:#12b76a; background:#ecfdf3; color:#027a48; }
+  .result-btn.active[data-result="fail"]{ border-color:#f04438; background:#fef3f2; color:#b42318; }
+  .result-btn.active[data-result="block"]{ border-color:#f79009; background:#fffaeb; color:#b54708; }
+  .sev-btn.active{ border-color:var(--primary); background:rgba(59,110,253,.1); color:var(--primary); font-weight:600; }
+
+  .field textarea{ width:100%; min-height:100px; padding:13px; border:1.5px solid var(--line); border-radius:13px; font-size:16px; font-family:inherit; resize:vertical; }
+  .field textarea:focus{ outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(59,110,253,.12); }
+
+  .upload-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .upload-add, .thumb{ aspect-ratio:1/1; border-radius:13px; }
+  .upload-add{ border:1.5px dashed #c3cde0; background:#fbfcff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--muted); cursor:pointer; }
+  .upload-add .plus{ font-size:24px; }
+  .thumb{ position:relative; overflow:hidden; background:#000; }
+  .thumb img{ width:100%; height:100%; object-fit:cover; }
+  .thumb .del{ position:absolute; top:5px; right:5px; width:20px; height:20px; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; border:none; cursor:pointer; }
+
+  .linked-case{ background:#fff; border-radius:14px; padding:14px; border-left:3px solid var(--primary); }
+  .linked-case[hidden]{ display:none; }
+  .linked-label{ font-size:11px; color:var(--muted); margin-bottom:6px; }
+  .linked-title{ font-size:14px; font-weight:600; }
+  .linked-meta{ font-size:12px; color:var(--muted); margin-top:5px; }
+
+  .action-bar{ position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:480px; z-index:30; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.94); backdrop-filter:blur(12px); border-top:1px solid var(--line); }
+  .btn-primary{ width:100%; padding:15px 0; border:none; border-radius:14px; background:linear-gradient(135deg,#4a7bff,#2b57d6); color:#fff; font-size:15.5px; font-weight:600; cursor:pointer; }
+
+  #toast{ position:fixed; left:50%; bottom:118px; transform:translate(-50%,12px); background:rgba(27,33,48,.92); color:#fff; font-size:13.5px; padding:11px 20px; border-radius:22px; opacity:0; pointer-events:none; transition:.25s; z-index:100; white-space:nowrap; }
+  #toast.show{ opacity:1; transform:translate(-50%,0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section id="view-home" class="view active">
+    <div class="home-head">
+      <div class="head-row">
+        <div>
+          <p class="greet" id="greet"></p>
+          <h1>今日测试任务</h1>
+        </div>
+        <div class="avatar">李</div>
+      </div>
+      <div class="date-line" id="date-line"></div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat"><b id="stat-total">0</b><span>今日任务</span></div>
+      <div class="stat"><b id="stat-pending">0</b><span>待执行</span></div>
+      <div class="stat"><b id="stat-done">0</b><span>已完成</span></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>待执行用例</h2>
+        <span class="count" id="pending-count">0</span>
+      </div>
+      <div id="case-list"></div>
+    </div>
+
+    <div class="section">
+      <button class="report-entry" id="btn-report">
+        <span class="report-icon">!</span>
+        <span class="report-text">
+          <b>异常记录</b>
+          <small>上传照片 + 描述现象，快速提交异常</small>
+        </span>
+        <span class="arrow">›</span>
+      </button>
+    </div>
+  </section>
+
+  <section id="view-detail" class="view">
+    <header class="nav">
+      <button class="back" data-back>‹</button>
+      <h1>用例详情</h1>
+      <span class="nav-placeholder"></span>
+    </header>
+
+    <div class="content">
+      <div class="card">
+        <div class="case-top">
+          <span class="case-id" id="d-id"></span>
+          <span class="tag" id="d-priority"></span>
+        </div>
+        <h2 class="d-title" id="d-title"></h2>
+        <div class="info-grid">
+          <div class="info"><span>设备编号</span><b id="d-device"></b></div>
+          <div class="info"><span>所属模块</span><b id="d-module"></b></div>
+          <div class="info"><span>步骤数</span><b id="d-stepcount"></b></div>
+        </div>
+      </div>
+
+      <div class="block-head">
+        <h3>测试步骤</h3>
+        <span class="progress" id="d-progress"></span>
+      </div>
+      <div class="card steps" id="d-steps"></div>
+
+      <div class="block-head"><h3>测试结果</h3></div>
+      <div class="result-group" id="result-group">
+        <button class="result-btn" data-result="pass">通过</button>
+        <button class="result-btn" data-result="fail">失败</button>
+        <button class="result-btn" data-result="block">阻塞</button>
+      </div>
+
+      <div class="block-head"><h3>备注</h3></div>
+      <div class="field">
+        <textarea id="d-note" placeholder="补充执行情况、环境信息……"></textarea>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn-primary" id="btn-submit-result">提交结果</button>
+    </div>
+  </section>
+
+  <section id="view-report" class="view">
+    <header class="nav">
+      <button class="back" data-back>‹</button>
+      <h1>异常记录</h1>
+      <span class="nav-placeholder"></span>
+    </header>
+
+    <div class="content">
+      <div class="linked-case" id="r-case" hidden></div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="block-head" style="margin-top:0"><h3>严重程度</h3></div>
+        <div class="sev-group" id="sev-group">
+          <button class="sev-btn" data-sev="一般">一般</button>
+          <button class="sev-btn" data-sev="严重">严重</button>
+          <button class="sev-btn" data-sev="紧急">紧急</button>
+        </div>
+
+        <div class="block-head"><h3>现象描述</h3></div>
+        <div class="field">
+          <textarea id="r-desc" placeholder="至少写 5 个字，描述复现现象"></textarea>
+        </div>
+
+        <div class="block-head">
+          <h3>现场照片</h3>
+          <span class="progress" id="r-photo-count">0/6</span>
+        </div>
+        <div class="upload-grid" id="upload-grid"></div>
+        <input type="file" id="file-input" accept="image/*" multiple hidden>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn-primary" id="btn-submit-report">提交异常</button>
+    </div>
+  </section>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   数据
+   ========================================================= */
+const CASES = [
+  {
+    id:'TC-2031', title:'登录模块 - 手机号验证码登录', module:'登录',
+    device:'DEV-A12-03', priority:'高', status:'pending',
+    steps:[
+      '打开 App，进入登录页',
+      '输入有效手机号 138****8000',
+      '点击「获取验证码」并输入 6 位验证码',
+      '点击「登录」按钮，检查是否成功进入首页'
+    ]
+  },
+  {
+    id:'TC-2032', title:'登录模块 - 密码错误提示文案', module:'登录',
+    device:'DEV-A12-03', priority:'中', status:'pending',
+    steps:[
+      '打开登录页并切换到密码登录',
+      '输入手机号与错误密码',
+      '点击「登录」按钮',
+      '校验提示文案是否为「手机号或密码错误」'
+    ]
+  },
+  {
+    id:'TC-2045', title:'订单模块 - 提交订单并完成支付', module:'订单',
+    device:'DEV-B07-11', priority:'高', status:'pending',
+    steps:[
+      '将测试商品加入购物车',
+      '进入结算页并选择收货地址',
+      '提交订单，检查订单号是否生成',
+      '完成支付并校验订单状态为「已支付」'
+    ]
+  },
+  {
+    id:'TC-2051', title:'个人中心 - 头像上传与刷新', module:'个人中心',
+    device:'DEV-C02-08', priority:'低', status:'pending',
+    steps:[
+      '进入个人中心页面',
+      '点击头像并选择本地图片',
+      '确认上传并等待完成',
+      '退出后重新进入，校验头像是否更新'
+    ]
+  },
+  {
+    id:'TC-2020', title:'首页 - 轮播图自动播放', module:'首页',
+    device:'DEV-A12-03', priority:'中', status:'done',
+    steps:['进入首页','观察轮播图是否每 3 秒自动切换','手动左右滑动校验流畅性']
+  },
+  {
+    id:'TC-2021', title:'搜索模块 - 关键词联想', module:'搜索',
+    device:'DEV-B07-11', priority:'低', status:'done',
+    steps:['点击搜索框','输入「手机」','检查联想词列表是否展示']
+  }
+];
+
+const state = {};
+CASES.forEach(c => {
+  state[c.id] = { checked: c.steps.map(() => false), result: null, note: '' };
+});
+
+let currentCase = null;
+let reportCaseId = null;
+let photos = [];
+let selectedSev = '一般';
+
+/* =========================================================
+   工具函数
+   ========================================================= */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+let toastTimer = null;
+
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+}
+
+function prioClass(p){
+  return p === '高' ? 'high' : p === '中' ? 'mid' : 'low';
+}
+
+function showView(name){
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   首页渲染
+   ========================================================= */
+function renderHome(){
+  const pending = CASES.filter(c => c.status === 'pending');
+  const done = CASES.filter(c => c.status === 'done');
+
+  $('#stat-total').textContent = CASES.length;
+  $('#stat-pending').textContent = pending.length;
+  $('#stat-done').textContent = done.length;
+  $('#pending-count').textContent = pending.length;
+
+  const list = $('#case-list');
+  if (!pending.length){
+    list.innerHTML = '<div class="empty">今日用例已全部执行完成 🎉</div>';
+    return;
+  }
+
+  list.innerHTML = pending.map(c => `
+    <button class="case-item" data-id="${c.id}">
+      <div class="case-main">
+        <div class="case-top">
+          <span class="case-id">${c.id}</span>
+          <span class="tag tag-${prioClass(c.priority)}">${c.priority}</span>
+        </div>
+        <div class="case-title">${c.title}</div>
+        <div class="case-meta">
+          <span>设备 ${c.device}</span>
+          <span>${c.steps.length} 步</span>
+        </div>
+      </div>
+      <span class="arrow">›</span>
+    </button>
+  `).join('');
+}
+
+/* =========================================================
+   用例详情
+   ========================================================= */
+function openDetail(id){
+  const c = CASES.find(x => x.id === id);
+  if (!c) return;
+  currentCase = c;
+  const st = state[id];
+
+  $('#d-id').textContent = c.id;
+  $('#d-title').textContent = c.title;
+  $('#d-device').textContent = c.device;
+  $('#d-module').textContent = c.module;
+  $('#d-stepcount').textContent = c.steps.length + ' 步';
+
+  const pTag = $('#d-priority');
+  pTag.textContent = c.priority;
+  pTag.className = 'tag tag-' + prioClass(c.priority);
+
+  $('#d-steps').innerHTML = c.steps.map((s, i) => `
+    <label class="step">
+      <input type="checkbox" data-i="${i}" ${st.checked[i] ? 'checked' : ''}>
+      <span class="checkbox"></span>
+      <span class="step-text">${s}</span>
+    </label>
+  `).join('');
+
+  $('#d-note').value = st.note || '';
+
+  $$('.result-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.result === st.result);
+  });
+
+  updateProgress();
+  showView('detail');
+}
+
+function updateProgress(){
+  if (!currentCase) return;
+  const st = state[currentCase.id];
+  const done = st.checked.filter(Boolean).length;
+  $('#d-progress').innerHTML = `已完成 <b>${done}</b>/${currentCase.steps.length}`;
+}
+
+/* =========================================================
+   异常提交页
+   ========================================================= */
+function openReport(caseId){
+  reportCaseId = caseId || null;
+  photos = [];
+  selectedSev = '一般';
+  $('#r-desc').value = '';
+
+  const box = $('#r-case');
+  if (reportCaseId){
+    const c = CASES.find(x => x.id === reportCaseId);
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="linked-label">关联用例</div>
+      <div class="linked-title">${c.title}</div>
+      <div class="linked-meta">${c.id} · 设备 ${c.device}</div>
+    `;
+  } else {
+    box.hidden = true;
+    box.innerHTML = '';
+  }
+
+  renderPhotos();
+  renderSev();
+  showView('report');
+}
+
+function renderPhotos(){
+  const grid = $('#upload-grid');
+  const thumbs = photos.map((p, i) => `
+    <div class="thumb">
+      <img src="${p.url}" alt="现场照片">
+      <button class="del" data-i="${i}" type="button">×</button>
+    </div>
+  `).join('');
+
+  const addBtn = photos.length < 6 ? `
+    <button class="upload-add" id="btn-upload" type="button">
+      <span class="plus">+</span>
+      <small>添加照片</small>
+    </button>
+  ` : '';
+
+  grid.innerHTML = thumbs + addBtn;
+  $('#r-photo-count').textContent = photos.length + '/6';
+}
+
+function renderSev(){
+  $$('.sev-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.sev === selectedSev);
+  });
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+$('#case-list').addEventListener('click', e => {
+  const item = e.target.closest('.case-item');
+  if (item) openDetail(item.dataset.id);
+});
+
+$('#btn-report').addEventListener('click', () => openReport(null));
+
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-back]')){
+    renderHome();
+    showView('home');
+  }
+});
+
+$('#d-steps').addEventListener('change', e => {
+  const cb = e.target;
+  if (!cb.matches('input[type="checkbox"]')) return;
+  const i = Number(cb.dataset.i);
+  state[currentCase.id].checked[i] = cb.checked;
+  updateProgress();
+});
+
+$('#result-group').addEventListener('click', e => {
+  const btn = e.target.closest('.result-btn');
+  if (!btn) return;
+  state[currentCase.id].result = btn.dataset.result;
+  $$('.result-btn').forEach(b => b.classList.toggle('active', b === btn));
+});
+
+$('#btn-submit-result').addEventListener('click', () => {
+  if (!currentCase){
+    toast('请先选择用例');
+    return;
+  }
+  const st = state[currentCase.id];
+  st.note = $('#d-note').value.trim();
+
+  if (!st.result){
+    toast('请先选择测试结果');
+    return;
+  }
+
+  currentCase.status = 'done';
+
+  if (st.result === 'pass'){
+    toast('结果已提交：通过 ✅');
+    renderHome();
+    setTimeout(() => showView('home'), 400);
+  } else {
+    toast('已记录结果，请补充异常信息');
+    const targetId = currentCase.id;
+    setTimeout(() => openReport(targetId), 450);
+  }
+});
+
+$('#upload-grid').addEventListener('click', e => {
+  if (e.target.closest('#btn-upload')){
+    $('#file-input').click();
+    return;
+  }
+  const del = e.target.closest('.del');
+  if (del){
+    photos.splice(Number(del.dataset.i), 1);
+    renderPhotos();
+  }
+});
+
+$('#file-input').addEventListener('change', e => {
+  const files = Array.from(e.target.files || []);
+  for (const f of files){
+    if (photos.length >= 6) break;
+    if (!f.type.startsWith('image/')) continue;
+    photos.push({ url: URL.createObjectURL(f) });
+  }
+  e.target.value = '';
+  renderPhotos();
+});
+
+$('#sev-group').addEventListener('click', e => {
+  const btn = e.target.closest('.sev-btn');
+  if (!btn) return;
+  selectedSev = btn.dataset.sev;
+  renderSev();
+});
+
+$('#btn-submit-report').addEventListener('click', () => {
+  const desc = $('#r-desc').value.trim();
+
+  if (photos.length === 0){
+    toast('请至少上传 1 张现场照片');
+    return;
+  }
+  if (desc.length < 5){
+    toast('请填写现象描述（至少 5 个字）');
+    return;
+  }
+
+  toast('异常记录已提交 ✅');
+  photos = [];
+  setTimeout(() => {
+    renderHome();
+    showView('home');
+  }, 500);
+});
+
+/* =========================================================
+   初始化
+   ========================================================= */
+(function init(){
+  const now = new Date();
+  const weekdays = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  const h = now.getHours();
+  const greetText = h < 12 ? '上午好' : h < 18 ? '下午好' : '晚上好';
+
+  $('#greet').textContent = `${greetText}，李同学 👋`;
+  $('#date-line').textContent =
+    `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · ${weekdays[now.getDay()]}`;
+
+  renderHome();
+  showView('home');
+})();
+</script>
+</body>
+</html>
